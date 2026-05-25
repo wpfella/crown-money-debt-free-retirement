@@ -1,26 +1,25 @@
 
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  Star, 
-  ChevronDown, 
-  ChevronUp, 
-  Play, 
-  Check, 
-  Shield, 
-  Users, 
-  Clock, 
+import {
+  Star,
+  ChevronDown,
+  Play,
+  Check,
+  Shield,
+  Users,
+  Clock,
   TrendingUp,
   ArrowRight,
-  TrendingDown,
   Info,
   CheckCircle,
   ShieldCheck,
-  BarChart3,
   UserCheck,
   Award,
-  Video,
   Target,
-  Zap
+  Zap,
+  Phone,
+  Mail,
+  MapPin
 } from 'lucide-react';
 import { Button } from './components/Button';
 import { StickyCTA } from './components/StickyCTA';
@@ -105,19 +104,46 @@ const AnimatedCounter = ({ target, suffix = "+" }: { target: number, suffix?: st
 
 const VideoTestimonialCard = ({ url, name }: { url: string; name: string }) => {
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) { setIsInView(true); observer.disconnect(); } },
+      { rootMargin: '200px' }
+    );
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const handleLoadedMetadata = () => {
+    if (videoRef.current) videoRef.current.currentTime = 1;
+  };
+
   return (
-    <div className="relative aspect-video rounded-2xl overflow-hidden bg-gradient-to-br from-[#321252] to-[#1a0830] border border-white/10 group hover:border-[#E6DEEE]/40 transition-all duration-300 shadow-xl">
-      {isPlaying ? (
-        <video src={url} controls autoPlay className="w-full h-full object-cover" />
-      ) : (
+    <div ref={containerRef} className="relative aspect-video rounded-2xl overflow-hidden bg-[#1a0830] border border-white/10 group hover:border-[#E6DEEE]/40 transition-all duration-300 shadow-xl">
+      {isInView && (
+        <video
+          ref={videoRef}
+          src={url}
+          preload="metadata"
+          onLoadedMetadata={handleLoadedMetadata}
+          controls={isPlaying}
+          autoPlay={isPlaying}
+          playsInline
+          className="w-full h-full object-cover"
+        />
+      )}
+      {!isPlaying && (
         <button
-          className="absolute inset-0 flex flex-col items-center justify-center w-full h-full gap-3"
+          className="absolute inset-0 flex flex-col items-center justify-center w-full h-full gap-3 bg-black/50 group-hover:bg-black/35 transition-colors duration-300"
           onClick={() => setIsPlaying(true)}
         >
-          <div className="w-14 h-14 rounded-full bg-white/10 border-2 border-white/25 flex items-center justify-center group-hover:bg-[#E6DEEE]/20 group-hover:scale-110 transition-all duration-300">
+          <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center group-hover:bg-[#E6DEEE]/30 group-hover:scale-110 transition-all duration-300 backdrop-blur-sm">
             <Play className="w-6 h-6 text-white fill-current ml-0.5" />
           </div>
-          <p className="text-white font-bold text-sm text-center px-4 leading-snug">{name}</p>
+          <p className="text-white font-bold text-sm text-center px-4 leading-snug drop-shadow-lg">{name}</p>
         </button>
       )}
     </div>
@@ -159,45 +185,55 @@ const App: React.FC = () => {
       <StickyCTA onCTAClick={openForm} />
       <LeadForm isOpen={isFormOpen} onClose={() => setIsFormOpen(false)} />
       
-      {/* 1️⃣ ABOVE-THE-FOLD HERO */}
-      <header className="relative pt-4 sm:pt-6 pb-16 sm:pb-24 px-4 bg-white border-b border-[#E6DEEE] overflow-hidden">
-        <nav className="max-w-6xl mx-auto flex justify-between items-center mb-12 sm:mb-20">
+      {/* HERO */}
+      <header className="relative pt-4 sm:pt-6 pb-14 sm:pb-20 px-4 bg-white border-b border-[#E6DEEE] overflow-hidden">
+        <nav className="max-w-6xl mx-auto flex justify-between items-center mb-10 sm:mb-16">
           <img src={LOGOS.header} alt="Crown Money Logo" className="h-8 sm:h-10 md:h-12 w-auto" />
-          <Button onClick={openForm} variant="secondary" className="hidden sm:inline-flex px-4 sm:px-6 py-2 text-xs sm:text-sm border border-[#250B40]">BOOK SESSION</Button>
+          <Button onClick={openForm} variant="secondary" className="hidden sm:inline-flex px-5 sm:px-7 py-2.5 text-xs sm:text-sm font-black border border-[#250B40] uppercase tracking-wider">Book Session</Button>
         </nav>
 
-        <div className="max-w-6xl mx-auto text-center relative z-10">
-          <div className="flex flex-wrap items-center justify-center gap-2 mb-6 sm:mb-10 text-[10px] sm:text-xs md:text-sm font-semibold text-[#250B40]/60 uppercase tracking-widest px-2">
+        <div className="max-w-5xl mx-auto text-center relative z-10">
+          {/* Trust bar */}
+          <div className="inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 mb-8 sm:mb-10 py-2.5 px-5 rounded-full bg-[#E6DEEE]/40 border border-[#E6DEEE] text-[10px] sm:text-xs font-bold text-[#250B40]/60 uppercase tracking-widest">
             <div className="flex text-[#250B40]">
-              {[...Array(5)].map((_, i) => <Star key={i} className="w-3 h-3 sm:w-4 sm:h-4 fill-current" />)}
+              {[...Array(5)].map((_, i) => <Star key={i} className="w-3 h-3 sm:w-3.5 sm:h-3.5 fill-current" />)}
             </div>
-            <span>Rated 4.9/5 Stars</span>
-            <span className="hidden sm:inline text-[#250B40]/30">|</span>
-            <span className="text-center">21 Years Helping Australians Retire Debt-Free</span>
+            <span>Rated 4.9/5</span>
+            <span className="text-[#250B40]/20">·</span>
+            <span>23 Years Helping Australians Retire Debt-Free</span>
+            <span className="text-[#250B40]/20">·</span>
+            <span>7,000+ Families</span>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-extrabold text-[#250B40] leading-[1.1] mb-6 sm:mb-10 tracking-tight max-w-5xl mx-auto px-2">
-            Are you 50+ with $200k still owing on your mortgage? 
-            <span className="block text-[#250B40]/70 mt-2 text-2xl sm:text-3xl md:text-4xl lg:text-5xl">Learn how thousands of Aussies are retiring debt-free and escaping mortgage prison before 65.</span>
+          <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-[#250B40] leading-[1.08] mb-5 sm:mb-7 tracking-tight max-w-5xl mx-auto px-2">
+            Are You 50+ With $200K Still Owing On Your Mortgage?
           </h1>
-
-          <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-[#250B40]/80 mb-8 sm:mb-12 max-w-4xl mx-auto leading-relaxed px-4">
-            This is the same system that's helped 7,000+ Australian families become mortgage-free in under 10 years... EVEN IF you're nearing retirement with $200K+ still owing.
+          <p className="text-xl sm:text-2xl md:text-3xl text-[#250B40]/60 font-bold mb-6 sm:mb-8 max-w-3xl mx-auto leading-snug px-2">
+            Learn how thousands of Aussies are retiring debt-free and escaping mortgage prison before 65.
           </p>
 
-          <div className="flex flex-col items-center gap-4 px-4">
-            <Button onClick={openForm} className="text-base sm:text-lg md:text-xl px-8 sm:px-12 py-4 sm:py-5 uppercase tracking-wide w-full sm:w-auto min-h-[64px]">
-              See if you qualify to do the same →
+          <p className="text-base sm:text-lg md:text-xl text-[#250B40]/70 mb-8 sm:mb-10 max-w-3xl mx-auto leading-relaxed px-4">
+            The same system that's helped <strong>7,000+ Australian families</strong> become mortgage-free in under 10 years — EVEN IF you're nearing retirement with $200K+ still owing.
+          </p>
+
+          <div className="flex flex-col items-center gap-3 px-4">
+            <Button onClick={openForm} className="text-base sm:text-lg md:text-xl px-8 sm:px-14 py-4 sm:py-5 uppercase tracking-wide font-black w-full sm:w-auto min-h-[60px] shadow-2xl shadow-[#250B40]/25">
+              See If You Qualify → It's Free
             </Button>
-            <p className="text-[10px] sm:text-xs md:text-sm text-[#250B40]/60 font-medium">
-              {CTABelowText}
-            </p>
+            <p className="text-[10px] sm:text-xs text-[#250B40]/50 font-semibold tracking-wider uppercase">{CTABelowText}</p>
+          </div>
+
+          {/* Icon trust row */}
+          <div className="flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-2 mt-8 text-[#250B40]/35 text-[10px] sm:text-xs font-bold uppercase tracking-wider">
+            <span className="flex items-center gap-1.5"><Shield className="w-3.5 h-3.5" />100% Confidential</span>
+            <span className="flex items-center gap-1.5"><Clock className="w-3.5 h-3.5" />15-Min Session</span>
+            <span className="flex items-center gap-1.5"><Award className="w-3.5 h-3.5" />Award-Winning</span>
+            <span className="flex items-center gap-1.5"><Users className="w-3.5 h-3.5" />No Salesperson</span>
           </div>
         </div>
-        
-        {/* Decorative elements - hidden or reduced on very small screens to prevent layout shifts */}
-        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-48 h-48 sm:w-96 sm:h-96 bg-[#E6DEEE] rounded-full blur-3xl opacity-50 -z-10"></div>
-        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-48 h-48 sm:w-96 sm:h-96 bg-[#E6DEEE] rounded-full blur-3xl opacity-50 -z-10"></div>
+
+        <div className="absolute top-0 right-0 -mr-20 -mt-20 w-64 h-64 sm:w-[500px] sm:h-[500px] bg-[#E6DEEE] rounded-full blur-3xl opacity-40 -z-10 pointer-events-none"></div>
+        <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-64 h-64 sm:w-[500px] sm:h-[500px] bg-[#E6DEEE] rounded-full blur-3xl opacity-40 -z-10 pointer-events-none"></div>
       </header>
 
       {/* 2️⃣ VSL SECTION */}
@@ -483,27 +519,35 @@ const App: React.FC = () => {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10 md:gap-12 items-stretch mb-20 px-2">
-             <div className="bg-[#E6DEEE]/10 rounded-3xl sm:rounded-[3rem] overflow-hidden border border-[#E6DEEE] hover:shadow-2xl transition-all p-8 sm:p-10 text-center group flex flex-col h-full border-b-8 border-b-[#250B40]">
-                <div className="overflow-hidden rounded-2xl sm:rounded-3xl mb-10 aspect-[4/3] shadow-lg relative bg-[#E6DEEE]/20">
-                  <img src="https://storage.googleapis.com/crown_money/Website/About/Testimonials/Jo-and-Luke.png" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" alt="Andrew & Angela" />
-                  <div className="absolute inset-0 bg-[#250B40]/5"></div>
+             <div className="bg-white rounded-3xl overflow-hidden border border-[#E6DEEE] hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 group flex flex-col h-full shadow-md">
+                <div className="overflow-hidden aspect-[4/3] relative bg-[#E6DEEE]/20">
+                  <img src="https://storage.googleapis.com/crown_money/Website/About/Testimonials/Jo-and-Luke.png" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="Andrew & Angela" loading="lazy" />
                 </div>
-                <h4 className="text-2xl sm:text-3xl font-black text-[#250B40] mb-6">Andrew & Angela</h4>
-                <p className="text-base sm:text-lg lg:text-xl text-[#250B40]/70 italic mb-10 leading-relaxed flex-grow font-medium">"We paid off a massive $36,000 this year without sacrificing our overseas family holidays. Perfect results."</p>
-                <div className="py-4 px-8 bg-[#250B40] text-white rounded-full inline-block font-black text-sm sm:text-base shadow-xl shadow-[#250B40]/25 transform group-hover:scale-105 transition-transform">
-                  $36,000 PAID OFF IN 1YR
+                <div className="p-7 sm:p-8 flex flex-col flex-grow">
+                  <div className="flex justify-center gap-1 mb-3">
+                    {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 text-amber-400 fill-current" />)}
+                  </div>
+                  <h4 className="text-xl sm:text-2xl font-black text-[#250B40] mb-3 text-center">Andrew & Angela</h4>
+                  <p className="text-sm sm:text-base text-[#250B40]/65 italic mb-6 leading-relaxed flex-grow text-center">"We paid off a massive $36,000 this year without sacrificing our overseas family holidays. Perfect results."</p>
+                  <div className="py-3 px-6 bg-[#250B40] text-white rounded-full text-center font-black text-xs sm:text-sm shadow-lg tracking-wide">
+                    $36,000 PAID OFF IN 1 YEAR
+                  </div>
                 </div>
              </div>
 
-             <div className="bg-[#E6DEEE]/10 rounded-3xl sm:rounded-[3rem] overflow-hidden border border-[#E6DEEE] hover:shadow-2xl transition-all p-8 sm:p-10 text-center group flex flex-col h-full border-b-8 border-b-[#250B40]">
-                <div className="overflow-hidden rounded-2xl sm:rounded-3xl mb-10 aspect-[4/3] shadow-lg relative bg-[#E6DEEE]/20">
-                  <img src="https://storage.googleapis.com/crown_money/Website/About/Testimonials/Todd-and-Sarah.png" className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000" alt="David & Sarah" />
-                  <div className="absolute inset-0 bg-[#250B40]/5"></div>
+             <div className="bg-white rounded-3xl overflow-hidden border border-[#E6DEEE] hover:shadow-2xl hover:-translate-y-1 transition-all duration-500 group flex flex-col h-full shadow-md">
+                <div className="overflow-hidden aspect-[4/3] relative bg-[#E6DEEE]/20">
+                  <img src="https://storage.googleapis.com/crown_money/Website/About/Testimonials/Todd-and-Sarah.png" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="David & Sarah" loading="lazy" />
                 </div>
-                <h4 className="text-2xl sm:text-3xl font-black text-[#250B40] mb-6">David & Sarah</h4>
-                <p className="text-base sm:text-lg lg:text-xl text-[#250B40]/70 italic mb-10 leading-relaxed flex-grow font-medium">"Paid off $87,052.11 off our mortgage in just 11 months! We finally see real progress toward retirement."</p>
-                <div className="py-4 px-8 bg-[#250B40] text-white rounded-full inline-block font-black text-sm sm:text-base shadow-xl shadow-[#250B40]/25 transform group-hover:scale-105 transition-transform">
-                  $87,052 PAID OFF IN 11MO
+                <div className="p-7 sm:p-8 flex flex-col flex-grow">
+                  <div className="flex justify-center gap-1 mb-3">
+                    {[...Array(5)].map((_, i) => <Star key={i} className="w-4 h-4 text-amber-400 fill-current" />)}
+                  </div>
+                  <h4 className="text-xl sm:text-2xl font-black text-[#250B40] mb-3 text-center">David & Sarah</h4>
+                  <p className="text-sm sm:text-base text-[#250B40]/65 italic mb-6 leading-relaxed flex-grow text-center">"Paid off $87,052 off our mortgage in just 11 months! We finally see real progress toward retirement."</p>
+                  <div className="py-3 px-6 bg-[#250B40] text-white rounded-full text-center font-black text-xs sm:text-sm shadow-lg tracking-wide">
+                    $87,052 PAID OFF IN 11 MONTHS
+                  </div>
                 </div>
              </div>
 
@@ -563,64 +607,121 @@ const App: React.FC = () => {
         </div>
       </section>
 
-      {/* VALUE STACK SECTION (Everything You Get) */}
-      <section className="py-24 sm:py-32 px-4 bg-[#E6DEEE]/10 border-y border-[#E6DEEE]/20">
+      {/* VALUE STACK SECTION */}
+      <section className="py-20 sm:py-32 px-4 bg-white border-y border-[#E6DEEE]">
         <div className="max-w-4xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold text-[#250B40] text-center mb-20 sm:mb-24 leading-tight tracking-tight px-2">Everything You Get With The<br className="hidden sm:block"/> Crown Money System™</h2>
-          <div className="space-y-8">
-            {VALUE_STACK.map((item, i) => (
-              <div key={i} className="flex flex-col sm:flex-row gap-8 sm:gap-12 p-10 sm:p-12 rounded-3xl sm:rounded-[3.5rem] border border-[#E6DEEE] bg-white hover:border-[#250B40] hover:shadow-2xl transition-all duration-500 group">
-                <div className="flex-shrink-0">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-[#E6DEEE] flex items-center justify-center group-hover:bg-[#250B40] transition-all duration-500 shadow-lg">
-                    <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 text-[#250B40] group-hover:text-white transition-colors" />
+          <div className="text-center mb-14 sm:mb-20 px-2">
+            <p className="text-[#250B40]/40 font-black uppercase tracking-[0.2em] text-[10px] sm:text-xs mb-4">What You Get</p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#250B40] leading-tight tracking-tight">Everything Included In The<br className="hidden sm:block"/> Crown Money System™</h2>
+          </div>
+          <div className="space-y-4 sm:space-y-5">
+            {VALUE_STACK.map((item, i) => {
+              const colors = [
+                { bg: 'bg-[#E6DEEE]', hover: 'group-hover:bg-[#250B40]', icon: 'text-[#250B40] group-hover:text-white' },
+                { bg: 'bg-amber-100', hover: 'group-hover:bg-amber-500', icon: 'text-amber-700 group-hover:text-white' },
+                { bg: 'bg-emerald-50', hover: 'group-hover:bg-emerald-600', icon: 'text-emerald-700 group-hover:text-white' },
+                { bg: 'bg-sky-50', hover: 'group-hover:bg-sky-600', icon: 'text-sky-700 group-hover:text-white' },
+                { bg: 'bg-rose-50', hover: 'group-hover:bg-rose-600', icon: 'text-rose-700 group-hover:text-white' },
+              ];
+              const c = colors[i % colors.length];
+              return (
+                <div key={i} className="flex gap-5 sm:gap-8 p-6 sm:p-8 rounded-2xl sm:rounded-3xl border border-[#E6DEEE] bg-white hover:border-[#250B40]/30 hover:shadow-xl transition-all duration-400 group items-start">
+                  <div className="flex-shrink-0">
+                    <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-2xl ${c.bg} ${c.hover} flex items-center justify-center transition-all duration-400 shadow-sm`}>
+                      <CheckCircle className={`w-6 h-6 sm:w-7 sm:h-7 ${c.icon} transition-colors`} />
+                    </div>
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h4 className="text-lg sm:text-xl font-black text-[#250B40] mb-1.5 leading-tight">{item.title}</h4>
+                    <p className="text-sm sm:text-base text-[#250B40]/65 leading-relaxed">{item.description}</p>
                   </div>
                 </div>
-                <div>
-                  <h4 className="text-2xl sm:text-3xl font-black text-[#250B40] mb-4 uppercase tracking-tight leading-tight">{item.title}</h4>
-                  <p className="text-base sm:text-xl text-[#250B40]/70 leading-relaxed font-medium">{item.description}</p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
 
       {/* 10️⃣ FOUNDER STORY (SCOTT PARRY) */}
       <section className="py-24 sm:py-40 px-4 bg-white relative overflow-hidden">
-        <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-20 md:gap-24 items-center relative z-10">
-          <div className="relative group order-2 md:order-1">
-            <div className="aspect-[4/5] rounded-[3rem] sm:rounded-[4rem] overflow-hidden shadow-[0_50px_100px_-20px_rgba(37,11,64,0.3)] bg-[#E6DEEE] border-8 border-white">
-              <img src="https://storage.googleapis.com/crown_money/Website/About/People/Scott_Parry_BW.jpg" alt="Scott Parry" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-1500" />
-            </div>
-            <div className="absolute -bottom-8 -right-4 sm:-bottom-12 sm:-right-12 bg-[#250B40] p-8 sm:p-12 rounded-3xl sm:rounded-[2.5rem] shadow-4xl border border-white/10 max-w-[280px] sm:max-w-md hidden sm:block hover:translate-y-[-10px] transition-transform duration-500">
-              <p className="text-white font-extrabold italic mb-6 text-lg sm:text-2xl leading-tight">"Every 23 days, I get to call someone and tell them they're mortgage-free. There's no better feeling."</p>
-              <div className="flex items-center gap-6">
-                <div className="w-12 h-1.5 bg-[#E6DEEE] rounded-full"></div>
-                <p className="text-[#E6DEEE] font-black text-xs sm:text-sm tracking-[0.3em] uppercase">Scott Parry, Founder</p>
-              </div>
-            </div>
+        <div className="max-w-6xl mx-auto relative z-10">
+          {/* Section header */}
+          <div className="text-center mb-12 sm:mb-16">
+            <p className="text-[#250B40]/40 font-black uppercase tracking-[0.4em] text-[10px] sm:text-xs mb-4">The Face Behind The System</p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold text-[#250B40] tracking-tight">Meet Scott Parry</h2>
           </div>
-          <div className="space-y-10 sm:space-y-14 order-1 md:order-2 px-2">
-            <div>
-              <p className="text-[#250B40]/40 font-black uppercase tracking-[0.4em] text-[10px] sm:text-sm mb-6">The Face Behind The System</p>
-              <h2 className="text-4xl sm:text-5xl md:text-7xl font-black text-[#250B40] leading-[1.05] tracking-tight">Hey! I'm Scott Parry 👋</h2>
-            </div>
-            <div className="space-y-8 sm:space-y-10 text-lg sm:text-xl lg:text-2xl text-[#250B40]/70 leading-relaxed font-medium">
-              <p>In 2003, I started Crown Money Management because I kept seeing the same heartbreaking pattern:</p>
-              <p>Australians in their 50s and 60s who'd worked their entire lives, done everything "right", raised families, and they <span className="text-[#250B40] font-black underline decoration-[#E6DEEE] decoration-4">STILL weren't even close to owning their homes.</span></p>
-              <p>Banks design 30-year mortgages to maximise interest for them, not freedom for you. It means watching retirement slip away while you keep working just to pay the bank.</p>
-              <p>Over 21 years, we've helped 6,500+ families own their homes decades earlier, saving them collectively over $50 million in interest.</p>
-              <div className="bg-[#E6DEEE]/30 p-8 sm:p-10 rounded-3xl border-l-8 border-[#250B40] shadow-xl">
-                <p className="font-bold text-[#250B40] italic leading-tight text-xl lg:text-2xl">"The Crown Money System™ is everything I've learned helping thousands of Australians over 50 escape the mortgage trap and retire with dignity."</p>
+
+          {/* Stats strip */}
+          <div className="grid grid-cols-3 gap-4 sm:gap-6 mb-14 sm:mb-20 max-w-3xl mx-auto">
+            {[
+              { value: "23+", label: "Years Experience" },
+              { value: "7,000+", label: "Families Helped" },
+              { value: "$50M+", label: "Interest Saved" },
+            ].map((stat, i) => (
+              <div key={i} className="text-center p-4 sm:p-6 bg-[#E6DEEE]/30 rounded-2xl border border-[#E6DEEE]">
+                <div className="text-2xl sm:text-3xl md:text-4xl font-black text-[#250B40] tracking-tight">{stat.value}</div>
+                <div className="text-[10px] sm:text-xs text-[#250B40]/50 font-bold uppercase tracking-widest mt-1">{stat.label}</div>
+              </div>
+            ))}
+          </div>
+
+          {/* 5-col grid: photo col-span-2, content col-span-3 */}
+          <div className="grid md:grid-cols-5 gap-10 md:gap-14 items-start">
+            {/* Photo column */}
+            <div className="md:col-span-2 flex flex-col gap-6">
+              <div className="rounded-[2rem] overflow-hidden shadow-[0_40px_80px_-20px_rgba(37,11,64,0.25)] bg-[#E6DEEE] border-4 border-white">
+                <img
+                  src="https://storage.googleapis.com/crown_money/Website/About/People/Scott_Parry_BW.jpg"
+                  alt="Scott Parry — Founder & CEO, Crown Money Management"
+                  className="w-full h-auto object-cover"
+                />
+              </div>
+              {/* Quote card below the photo */}
+              <div className="bg-[#250B40] p-6 sm:p-8 rounded-2xl border border-white/10 shadow-xl">
+                <p className="text-white font-extrabold italic mb-4 text-base sm:text-lg leading-snug">"Every 23 days, I get to call someone and tell them they're mortgage-free. There's no better feeling."</p>
+                <div className="flex items-center gap-4">
+                  <div className="w-10 h-1 bg-[#E6DEEE] rounded-full flex-shrink-0"></div>
+                  <p className="text-[#E6DEEE]/70 font-black text-xs uppercase tracking-[0.25em]">Scott Parry, Founder & CEO</p>
+                </div>
               </div>
             </div>
-            <div className="pt-6 text-center md:text-left">
-              <Button onClick={openForm} className="w-full sm:w-auto px-12 sm:px-16 py-6 sm:py-7 text-xl sm:text-2xl mb-8 shadow-2xl">CLAIM MY FREE SESSION NOW →</Button>
-              <p className="text-[10px] sm:text-sm text-[#250B40]/60 font-black tracking-[0.3em] uppercase">{CTABelowText}</p>
+
+            {/* Content column */}
+            <div className="md:col-span-3 space-y-7 sm:space-y-9">
+              <div className="space-y-5 text-base sm:text-lg text-[#250B40]/70 leading-relaxed font-medium">
+                <p>In 2003, I started Crown Money Management because I kept seeing the same heartbreaking pattern:</p>
+                <p>Australians in their 50s and 60s who'd worked their entire lives, done everything "right", raised families — and they <span className="text-[#250B40] font-black underline decoration-[#E6DEEE] decoration-4">STILL weren't even close to owning their homes.</span></p>
+                <p>Banks design 30-year mortgages to maximise interest for them, not freedom for you. It means watching retirement slip away while you keep working just to pay the bank.</p>
+                <p>Over 23 years, we've helped <strong>7,000+ families</strong> own their homes decades earlier, saving them collectively over $50 million in interest.</p>
+              </div>
+
+              <blockquote className="bg-[#E6DEEE]/30 p-7 sm:p-9 rounded-2xl border-l-8 border-[#250B40] shadow-lg">
+                <p className="font-bold text-[#250B40] italic leading-tight text-lg sm:text-xl">"The Crown Money System™ is everything I've learned helping thousands of Australians over 50 escape the mortgage trap and retire with dignity."</p>
+              </blockquote>
+
+              {/* Credentials badges */}
+              <div className="flex flex-wrap gap-3">
+                {[
+                  { label: "ACL No. 383282", icon: <ShieldCheck className="w-4 h-4" /> },
+                  { label: "FBAA Finance Broker of the Year", icon: <Award className="w-4 h-4" /> },
+                  { label: "7× Industry Award Winner", icon: <Award className="w-4 h-4" /> },
+                  { label: "Money Magazine Featured", icon: <UserCheck className="w-4 h-4" /> },
+                ].map((badge, i) => (
+                  <span key={i} className="inline-flex items-center gap-2 px-4 py-2 bg-[#250B40] text-[#E6DEEE] rounded-full text-xs font-bold tracking-wide">
+                    {badge.icon}
+                    {badge.label}
+                  </span>
+                ))}
+              </div>
+
+              <div className="pt-2 text-center md:text-left">
+                <Button onClick={openForm} className="w-full sm:w-auto px-10 sm:px-14 py-5 sm:py-6 text-lg sm:text-xl mb-5 shadow-2xl uppercase font-black tracking-wide">CLAIM MY FREE SESSION NOW →</Button>
+                <p className="text-[10px] sm:text-sm text-[#250B40]/60 font-black tracking-[0.3em] uppercase">{CTABelowText}</p>
+              </div>
             </div>
           </div>
         </div>
-        
+
         <div className="absolute top-0 right-0 -mr-80 -mt-80 w-[1000px] h-[1000px] bg-[#E6DEEE]/20 rounded-full blur-[180px] -z-10"></div>
       </section>
 
@@ -693,7 +794,26 @@ const App: React.FC = () => {
             <p className="bg-[#250B40] text-white p-8 sm:p-12 rounded-3xl sm:rounded-[3.5rem] font-black shadow-4xl leading-tight transform -rotate-1">You've worked too hard for too long to spend your 60s and 70s paying off a bank.</p>
             <p className="text-[#250B40] font-black underline decoration-[#E6DEEE] decoration-4 underline-offset-8">Click the button below to book your free strategy call and let's show you your exact mortgage-free date.</p>
           </div>
-          
+
+          {/* What Happens On Your Call */}
+          <div className="mb-16 sm:mb-24">
+            <p className="text-[#250B40]/40 font-black uppercase tracking-[0.2em] text-[10px] sm:text-xs mb-8">What Happens On Your Call</p>
+            <div className="grid sm:grid-cols-3 gap-5 sm:gap-6 text-left">
+              {[
+                { step: "01", title: "Book Your Call", sub: "60 seconds", desc: "Pick a time that works for you. No forms, no pressure, no commitment required." },
+                { step: "02", title: "Free 15-Min Session", sub: "Your mortgage-free date revealed", desc: "We run the numbers on your specific situation and show you exactly when you can be debt-free." },
+                { step: "03", title: "Your Roadmap", sub: "Walk away with a plan", desc: "Leave with a personalised debt-freedom roadmap — whether you proceed with us or not." },
+              ].map((s, i) => (
+                <div key={i} className="bg-white p-7 sm:p-9 rounded-2xl sm:rounded-3xl border border-[#E6DEEE] shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
+                  <div className="text-5xl sm:text-6xl font-black text-[#250B40]/8 mb-3 leading-none">{s.step}</div>
+                  <h4 className="text-base sm:text-lg font-black text-[#250B40] mb-1 leading-tight">{s.title}</h4>
+                  <p className="text-[#250B40]/40 text-[10px] sm:text-xs font-bold uppercase tracking-wider mb-3">{s.sub}</p>
+                  <p className="text-[#250B40]/65 text-sm sm:text-base leading-relaxed">{s.desc}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
           <div className="bg-[#250B40] p-8 sm:p-16 md:p-24 rounded-[3rem] sm:rounded-[5rem] shadow-[0_60px_100px_-20px_rgba(37,11,64,0.4)] border border-white/10 mb-16 sm:mb-20 transform hover:scale-[1.02] transition-all duration-1000">
              <div className="flex flex-col items-center gap-10 sm:gap-14">
                 <Button onClick={openForm} variant="secondary" className="text-xl sm:text-4xl px-12 sm:px-24 py-8 sm:py-12 uppercase tracking-widest shadow-none font-black w-full sm:w-auto leading-none border-b-8 border-b-[#E6DEEE]/20">
@@ -708,19 +828,41 @@ const App: React.FC = () => {
           </div>
           <p className="text-[#250B40]/40 font-bold italic text-xl sm:text-2xl px-6 leading-relaxed">"Stop letting the bank keep another $2,000 of your money every month."</p>
         </div>
-        
+
         <div className="absolute top-0 right-0 -mr-80 -mt-80 w-[1000px] h-[1000px] bg-[#E6DEEE]/30 rounded-full blur-[200px] -z-10"></div>
       </section>
 
       {/* FOOTER */}
       <footer className="py-20 sm:py-32 bg-[#250B40] text-white px-4 border-t border-white/10 relative overflow-hidden">
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-16 md:gap-20 mb-20 sm:mb-32">
-            <div className="text-center md:text-left flex flex-col items-center md:items-start">
-              <img src={LOGOS.light} alt="Crown Money Logo" className="h-14 sm:h-24 w-auto mb-10 brightness-0 invert" />
-              <p className="text-[#E6DEEE]/60 max-w-sm font-medium text-lg lg:text-xl leading-relaxed">Helping thousands of Australians over 50 escape the mortgage trap and retire with dignity, not broke and exhausted.</p>
+          <div className="flex flex-col md:flex-row justify-between items-start gap-14 md:gap-20 mb-20 sm:mb-28">
+            {/* Brand + contact */}
+            <div className="flex flex-col items-center md:items-start text-center md:text-left">
+              <img src={LOGOS.light} alt="Crown Money Logo" className="h-14 sm:h-20 w-auto mb-8 brightness-0 invert" />
+              <p className="text-[#E6DEEE]/60 max-w-sm font-medium text-base lg:text-lg leading-relaxed mb-8">Helping thousands of Australians over 50 escape the mortgage trap and retire with dignity, not broke and exhausted.</p>
+              <div className="space-y-3 text-sm text-[#E6DEEE]/50 font-medium">
+                <a href="tel:1300882981" className="flex items-center gap-3 hover:text-white transition-colors duration-300 group">
+                  <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 group-hover:bg-white/10 transition-colors">
+                    <Phone className="w-4 h-4" />
+                  </div>
+                  1300 882 981
+                </a>
+                <a href="mailto:admin@crownfinance.com.au" className="flex items-center gap-3 hover:text-white transition-colors duration-300 group">
+                  <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0 group-hover:bg-white/10 transition-colors">
+                    <Mail className="w-4 h-4" />
+                  </div>
+                  admin@crownfinance.com.au
+                </a>
+                <div className="flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0">
+                    <MapPin className="w-4 h-4" />
+                  </div>
+                  <span>Level 9, 390 St Kilda Road, Melbourne VIC 3004</span>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-wrap justify-center gap-10 sm:gap-14 text-xs sm:text-sm font-black text-[#E6DEEE]/40 uppercase tracking-[0.3em]">
+            {/* Links */}
+            <div className="flex flex-wrap justify-center gap-10 sm:gap-14 text-xs sm:text-sm font-black text-[#E6DEEE]/40 uppercase tracking-[0.3em] self-center md:self-start mt-4">
               <button onClick={() => {
                 setCurrentPage('privacy');
                 window.scrollTo(0, 0);
@@ -728,8 +870,8 @@ const App: React.FC = () => {
               <button onClick={openForm} className="hover:text-white transition-all hover:tracking-[0.4em] duration-500">Contact Us</button>
             </div>
           </div>
-          <div className="pt-16 border-t border-white/5 text-center px-4">
-             <p className="text-white/20 text-[10px] sm:text-xs font-black uppercase tracking-[0.5em] mb-12">© CROWN LENDING PTY LTD. ALL RIGHTS RESERVED. ACL 383282.</p>
+          <div className="pt-12 border-t border-white/5 text-center px-4">
+             <p className="text-white/20 text-[10px] sm:text-xs font-black uppercase tracking-[0.5em] mb-10">© CROWN LENDING PTY LTD. ALL RIGHTS RESERVED. ACL 383282.</p>
              <div className="flex justify-center gap-6 items-start text-[10px] sm:text-xs text-white/30 uppercase tracking-[0.15em] max-w-4xl mx-auto leading-loose">
                <Info className="w-5 h-5 sm:w-6 sm:h-6 flex-shrink-0 mt-1 opacity-50" />
                <p className="text-left">Disclaimer: Any financial advice is general in nature. Please consider your own personal circumstances before making any financial decisions. Results may vary based on individual circumstances. We are mortgage coaches, not the bank. The Crown Money System™ is a proprietary debt-reduction strategy.</p>

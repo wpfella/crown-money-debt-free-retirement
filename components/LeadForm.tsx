@@ -38,12 +38,22 @@ export const LeadForm: React.FC<LeadFormProps> = ({ isOpen, onClose }) => {
         }),
       });
 
+      const params = new URLSearchParams({
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        email: formData.email,
+        phone: formData.phone,
+      });
       setTimeout(() => {
-        window.location.href = 'https://go.oncehub.com/crown-money-welcome';
+        window.location.href = `https://oncehub.com/PAGE-50FBC97060?${params.toString()}`;
       }, 150);
     } catch (error) {
       console.error('Error submitting to Zapier:', error);
-      window.location.href = 'https://go.oncehub.com/crown-money-welcome';
+      const params = new URLSearchParams({
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        email: formData.email,
+        phone: formData.phone,
+      });
+      window.location.href = `https://oncehub.com/PAGE-50FBC97060?${params.toString()}`;
     }
   };
 
@@ -155,7 +165,7 @@ export const LeadForm: React.FC<LeadFormProps> = ({ isOpen, onClose }) => {
                 </>
               ) : (
                 <>
-                  NEXT: CHOOSE A TIME <ArrowRight className="w-6 h-6" />
+                  SEE IF I QUALIFY <ArrowRight className="w-6 h-6" />
                 </>
               )}
             </button>

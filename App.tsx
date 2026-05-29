@@ -105,20 +105,36 @@ const AnimatedCounter = ({ target, suffix = "+" }: { target: number, suffix?: st
 const VideoTestimonialCard = ({ url, name }: { url: string; name: string }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isInView, setIsInView] = useState(false);
+  const [thumbnailReady, setThumbnailReady] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
       ([entry]) => { if (entry.isIntersecting) { setIsInView(true); observer.disconnect(); } },
-      { rootMargin: '200px' }
+      { rootMargin: '300px' }
     );
     if (containerRef.current) observer.observe(containerRef.current);
     return () => observer.disconnect();
   }, []);
 
   const handleLoadedMetadata = () => {
-    if (videoRef.current) videoRef.current.currentTime = 1;
+    if (videoRef.current) {
+      videoRef.current.currentTime = 1.5;
+    }
+  };
+
+  const handleSeeked = () => {
+    setThumbnailReady(true);
+  };
+
+  const handlePlay = () => {
+    if (videoRef.current) {
+      videoRef.current.muted = false;
+      videoRef.current.currentTime = 0;
+      videoRef.current.play();
+    }
+    setIsPlaying(true);
   };
 
   return (
@@ -128,19 +144,25 @@ const VideoTestimonialCard = ({ url, name }: { url: string; name: string }) => {
           ref={videoRef}
           src={url}
           preload="metadata"
-          onLoadedMetadata={handleLoadedMetadata}
-          controls={isPlaying}
-          autoPlay={isPlaying}
+          muted
           playsInline
-          className="w-full h-full object-cover"
+          onLoadedMetadata={handleLoadedMetadata}
+          onSeeked={handleSeeked}
+          controls={isPlaying}
+          className={`w-full h-full object-cover transition-opacity duration-300 ${thumbnailReady ? 'opacity-100' : 'opacity-0'}`}
         />
+      )}
+      {/* Skeleton shimmer while thumbnail loads */}
+      {isInView && !thumbnailReady && !isPlaying && (
+        <div className="absolute inset-0 bg-gradient-to-br from-[#2a1045] via-[#1a0830] to-[#250B40] animate-pulse" />
       )}
       {!isPlaying && (
         <button
-          className="absolute inset-0 flex flex-col items-center justify-center w-full h-full gap-3 bg-black/50 group-hover:bg-black/35 transition-colors duration-300"
-          onClick={() => setIsPlaying(true)}
+          aria-label={`Play video: ${name}`}
+          className="absolute inset-0 flex flex-col items-center justify-center w-full h-full gap-3 bg-black/50 group-hover:bg-black/30 transition-colors duration-300"
+          onClick={handlePlay}
         >
-          <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center group-hover:bg-[#E6DEEE]/30 group-hover:scale-110 transition-all duration-300 backdrop-blur-sm">
+          <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center group-hover:bg-[#E6DEEE]/30 group-hover:scale-110 transition-all duration-300 backdrop-blur-sm shadow-xl">
             <Play className="w-6 h-6 text-white fill-current ml-0.5" />
           </div>
           <p className="text-white font-bold text-sm text-center px-4 leading-snug drop-shadow-lg">{name}</p>
@@ -156,6 +178,7 @@ const App: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isTestimonialVideoPlaying, setIsTestimonialVideoPlaying] = useState(false);
 
   const startVideo = () => {
     setIsVideoPlaying(true);
@@ -206,7 +229,7 @@ const App: React.FC = () => {
           </div>
 
           <h1 className="text-3xl sm:text-5xl md:text-6xl lg:text-7xl font-black text-[#250B40] leading-[1.08] mb-5 sm:mb-7 tracking-tight max-w-5xl mx-auto px-2">
-            Are You 50+ With $200K Still Owing On Your Mortgage?
+            Are you in your 50's with $200k+ still owing on your mortgage?
           </h1>
           <p className="text-xl sm:text-2xl md:text-3xl text-[#250B40]/60 font-bold mb-6 sm:mb-8 max-w-3xl mx-auto leading-snug px-2">
             Learn how thousands of Aussies are retiring debt-free and escaping mortgage prison before 65.
@@ -553,13 +576,30 @@ const App: React.FC = () => {
 
              <div className="lg:col-span-1 h-full">
                <div className="bg-[#250B40] rounded-3xl sm:rounded-[3rem] p-8 sm:p-12 text-white border-4 border-[#E6DEEE] shadow-3xl h-full flex flex-col relative overflow-hidden group">
-                 <div className="aspect-video rounded-2xl sm:rounded-3xl overflow-hidden bg-white/10 mb-10 cursor-pointer border border-white/20 relative shadow-2xl">
-                    <iframe 
-                      className="w-full h-full"
-                      src="https://www.youtube.com/embed/W0MskR1vqJs"
-                      title="Testimonial Video"
-                      allowFullScreen
-                    ></iframe>
+                 <div
+                   className="aspect-video rounded-2xl sm:rounded-3xl overflow-hidden mb-10 border border-white/20 relative shadow-2xl cursor-pointer"
+                   onClick={() => !isTestimonialVideoPlaying && setIsTestimonialVideoPlaying(true)}
+                 >
+                   {isTestimonialVideoPlaying ? (
+                     <iframe
+                       className="w-full h-full"
+                       src="https://www.youtube.com/embed/W0MskR1vqJs?autoplay=1&rel=0"
+                       title="Crown Money Client Success Stories"
+                       frameBorder="0"
+                       allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                       allowFullScreen
+                     />
+                   ) : (
+                     <div
+                       className="absolute inset-0 flex items-center justify-center bg-cover bg-center"
+                       style={{ backgroundImage: 'url("https://img.youtube.com/vi/W0MskR1vqJs/maxresdefault.jpg")' }}
+                     >
+                       <div className="absolute inset-0 bg-[#250B40]/50" />
+                       <div className="relative z-10 w-14 h-14 bg-white rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-transform duration-300">
+                         <Play className="w-6 h-6 text-[#250B40] fill-current ml-0.5" />
+                       </div>
+                     </div>
+                   )}
                  </div>
                  <h4 className="text-2xl sm:text-3xl font-black mb-6 text-white">Watch Success Stories</h4>
                  <p className="text-[#E6DEEE] text-lg lg:text-xl leading-relaxed mb-12 flex-grow font-medium">Listen to multiple Crown clients explain how they escaped the mortgage trap before retirement.</p>

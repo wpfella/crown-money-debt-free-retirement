@@ -105,7 +105,8 @@ const VideoTestimonialCard = ({ url, name }: { url: string; name: string }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isInView, setIsInView] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const thumbVideoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -118,33 +119,78 @@ const VideoTestimonialCard = ({ url, name }: { url: string; name: string }) => {
 
   useEffect(() => {
     if (!isInView || isPlaying) return;
-    const v = videoRef.current;
-    if (!v) return;
-    const onCanPlay = () => { v.pause(); };
-    v.addEventListener('canplay', onCanPlay, { once: true });
-    v.play().catch(() => { v.removeEventListener('canplay', onCanPlay); });
-    return () => v.removeEventListener('canplay', onCanPlay);
+    const v = thumbVideoRef.current;
+    const c = canvasRef.current;
+    const container = containerRef.current;
+    if (!v || !c || !container) return;
+
+    const paintFrame = () => {
+      v.pause();
+      try {
+        const rect = container.getBoundingClientRect();
+        const cw = rect.width || 320;
+        const ch = rect.height || 180;
+        c.width = cw;
+        c.height = ch;
+        const ctx = c.getContext('2d');
+        if (!ctx) return;
+        // Draw video frame scaled to cover canvas (like object-fit: cover)
+        const vw = v.videoWidth || cw;
+        const vh = v.videoHeight || ch;
+        const scale = Math.max(cw / vw, ch / vh);
+        const dw = vw * scale;
+        const dh = vh * scale;
+        const dx = (cw - dw) / 2;
+        const dy = (ch - dh) / 2;
+        ctx.drawImage(v, dx, dy, dw, dh);
+      } catch (_) {
+        // Cross-origin restriction — canvas stays dark, that's fine
+      }
+    };
+
+    v.addEventListener('canplay', paintFrame, { once: true });
+    v.play().catch(() => v.removeEventListener('canplay', paintFrame));
+    return () => v.removeEventListener('canplay', paintFrame);
   }, [isInView, isPlaying]);
 
-  const handleClick = () => {
-    const v = videoRef.current;
-    if (!v) return;
-    setIsPlaying(true);
-    v.muted = false;
-    v.currentTime = 0;
-    v.play().catch(() => {});
-  };
-
   return (
-    <div ref={containerRef} onClick={!isPlaying ? handleClick : undefined}
-      className="relative aspect-video rounded-2xl overflow-hidden bg-[#1a0830] group cursor-pointer shadow-xl border border-white/10 hover:border-[#E6DEEE]/40 transition-all duration-300">
-      {isInView && (
-        <video ref={videoRef} src={url} muted playsInline preload="auto"
-          controls={isPlaying}
-          className="absolute inset-0 w-full h-full object-cover" />
+    <div
+      ref={containerRef}
+      onClick={!isPlaying ? () => setIsPlaying(true) : undefined}
+      className="relative aspect-video rounded-2xl overflow-hidden bg-[#1a0830] group cursor-pointer shadow-xl border border-white/10 hover:border-[#E6DEEE]/40 transition-all duration-300"
+    >
+      {/* Hidden video — only used to load frames for the canvas thumbnail */}
+      {isInView && !isPlaying && (
+        <video
+          ref={thumbVideoRef}
+          src={url}
+          muted
+          playsInline
+          preload="auto"
+          className="absolute inset-0 w-full h-full object-cover"
+          style={{ visibility: 'hidden' }}
+        />
       )}
+
+      {/* Canvas paints the first frame — works even cross-origin (GCS) */}
       {!isPlaying && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/45 group-hover:bg-black/25 transition-colors duration-300">
+        <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />
+      )}
+
+      {/* Full playback video with sound */}
+      {isPlaying && (
+        <video
+          src={url}
+          autoPlay
+          controls
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+      )}
+
+      {/* Play button overlay */}
+      {!isPlaying && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/40 group-hover:bg-black/20 transition-colors duration-300">
           <div className="w-14 h-14 rounded-full bg-white/25 border-2 border-white/70 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 backdrop-blur-sm shadow-xl">
             <Play className="w-6 h-6 text-white fill-current ml-0.5" />
           </div>

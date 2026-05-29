@@ -9,7 +9,6 @@ import {
   Users,
   Clock,
   TrendingUp,
-  ArrowRight,
   Info,
   CheckCircle,
   ShieldCheck,
@@ -105,68 +104,52 @@ const AnimatedCounter = ({ target, suffix = "+" }: { target: number, suffix?: st
 const VideoTestimonialCard = ({ url, name }: { url: string; name: string }) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isInView, setIsInView] = useState(false);
-  const [thumbnailReady, setThumbnailReady] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
-      ([entry]) => { if (entry.isIntersecting) { setIsInView(true); observer.disconnect(); } },
-      { rootMargin: '300px' }
+      ([entry]) => { if (entry.isIntersecting) setIsInView(true); },
+      { rootMargin: '200px', threshold: 0 }
     );
     if (containerRef.current) observer.observe(containerRef.current);
     return () => observer.disconnect();
   }, []);
 
-  const handleLoadedMetadata = () => {
-    if (videoRef.current) {
-      videoRef.current.currentTime = 1.5;
-    }
-  };
+  useEffect(() => {
+    if (!isInView || isPlaying) return;
+    const v = videoRef.current;
+    if (!v) return;
+    const onCanPlay = () => { v.pause(); };
+    v.addEventListener('canplay', onCanPlay, { once: true });
+    v.play().catch(() => { v.removeEventListener('canplay', onCanPlay); });
+    return () => v.removeEventListener('canplay', onCanPlay);
+  }, [isInView, isPlaying]);
 
-  const handleSeeked = () => {
-    setThumbnailReady(true);
-  };
-
-  const handlePlay = () => {
-    if (videoRef.current) {
-      videoRef.current.muted = false;
-      videoRef.current.currentTime = 0;
-      videoRef.current.play();
-    }
+  const handleClick = () => {
+    const v = videoRef.current;
+    if (!v) return;
     setIsPlaying(true);
+    v.muted = false;
+    v.currentTime = 0;
+    v.play().catch(() => {});
   };
 
   return (
-    <div ref={containerRef} className="relative aspect-video rounded-2xl overflow-hidden bg-[#1a0830] border border-white/10 group hover:border-[#E6DEEE]/40 transition-all duration-300 shadow-xl">
+    <div ref={containerRef} onClick={!isPlaying ? handleClick : undefined}
+      className="relative aspect-video rounded-2xl overflow-hidden bg-[#1a0830] group cursor-pointer shadow-xl border border-white/10 hover:border-[#E6DEEE]/40 transition-all duration-300">
       {isInView && (
-        <video
-          ref={videoRef}
-          src={url}
-          preload="metadata"
-          muted
-          playsInline
-          onLoadedMetadata={handleLoadedMetadata}
-          onSeeked={handleSeeked}
+        <video ref={videoRef} src={url} muted playsInline preload="auto"
           controls={isPlaying}
-          className={`w-full h-full object-cover transition-opacity duration-300 ${thumbnailReady ? 'opacity-100' : 'opacity-0'}`}
-        />
-      )}
-      {/* Skeleton shimmer while thumbnail loads */}
-      {isInView && !thumbnailReady && !isPlaying && (
-        <div className="absolute inset-0 bg-gradient-to-br from-[#2a1045] via-[#1a0830] to-[#250B40] animate-pulse" />
+          className="absolute inset-0 w-full h-full object-cover" />
       )}
       {!isPlaying && (
-        <button
-          aria-label={`Play video: ${name}`}
-          className="absolute inset-0 flex flex-col items-center justify-center w-full h-full gap-3 bg-black/50 group-hover:bg-black/30 transition-colors duration-300"
-          onClick={handlePlay}
-        >
-          <div className="w-14 h-14 rounded-full bg-white/20 border-2 border-white/50 flex items-center justify-center group-hover:bg-[#E6DEEE]/30 group-hover:scale-110 transition-all duration-300 backdrop-blur-sm shadow-xl">
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/45 group-hover:bg-black/25 transition-colors duration-300">
+          <div className="w-14 h-14 rounded-full bg-white/25 border-2 border-white/70 flex items-center justify-center group-hover:scale-110 transition-transform duration-300 backdrop-blur-sm shadow-xl">
             <Play className="w-6 h-6 text-white fill-current ml-0.5" />
           </div>
           <p className="text-white font-bold text-sm text-center px-4 leading-snug drop-shadow-lg">{name}</p>
-        </button>
+        </div>
       )}
     </div>
   );
@@ -176,7 +159,7 @@ const App: React.FC = () => {
   const [currentPage, setCurrentPage] = useState<'home' | 'privacy'>('home');
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const [hoveredRow, setHoveredRow] = useState<number | null>(null);
+  const [hoveredRow, setHoveredRow] = useState<number>(0);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isTestimonialVideoPlaying, setIsTestimonialVideoPlaying] = useState(false);
 
@@ -462,74 +445,100 @@ const App: React.FC = () => {
         </div>
       </section>
 
-      {/* 7️⃣ PERFORMANCE COMPARISON TABLE (INTERACTIVE) */}
+      {/* 7️⃣ PERFORMANCE COMPARISON TABLE */}
       <section className="py-20 sm:py-32 px-4 bg-[#250B40] text-white overflow-hidden relative">
         <div className="max-w-6xl mx-auto relative z-10">
-          <div className="text-center mb-16 sm:mb-24 px-4">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 leading-tight tracking-tight">Our Clients Outperform Average<br className="hidden sm:block"/> Australians By 200%</h2>
-            <p className="text-[#E6DEEE] text-lg sm:text-xl max-w-3xl mx-auto font-medium">Same income, same debt. A better structure delivers a completely different retirement.</p>
+          <div className="text-center mb-12 sm:mb-20 px-4">
+            <p className="text-[#E6DEEE]/40 font-black uppercase tracking-[0.2em] text-[10px] sm:text-xs mb-4">By The Numbers</p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-extrabold mb-6 leading-tight tracking-tight">Our Clients Outperform The Average<br className="hidden sm:block"/> Australian By Over 200%</h2>
+            <p className="text-[#E6DEEE]/70 text-lg sm:text-xl max-w-3xl mx-auto font-medium">Same income. Same debt. A better structure delivers a completely different retirement.</p>
           </div>
-          
-          <div className="grid lg:grid-cols-3 gap-10 md:gap-16">
-            <div className="lg:col-span-2 overflow-x-auto rounded-2xl sm:rounded-[3rem] border border-white/10 shadow-3xl bg-[#250B40]/50 backdrop-blur-sm no-scrollbar">
-              <table className="w-full text-left border-collapse min-w-[650px]">
-                <thead>
-                  <tr className="bg-white/5">
-                    <th className="p-6 sm:p-10 text-lg sm:text-xl font-bold border-b border-white/10 text-white uppercase tracking-wider">Metric</th>
-                    <th className="p-6 sm:p-10 text-lg sm:text-xl font-bold border-b border-white/10 text-[#E6DEEE]/60 uppercase tracking-wider">Average Australian (55-64)</th>
-                    <th className="p-6 sm:p-10 text-lg sm:text-xl font-bold border-b border-white/10 bg-[#E6DEEE] text-[#250B40] uppercase tracking-wider">Crown Client</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5">
-                  {comparisonData.map((row, i) => (
-                    <tr 
-                      key={i} 
-                      className={`transition-all duration-300 cursor-pointer ${hoveredRow === i ? 'bg-white/5' : ''}`}
-                      onMouseEnter={() => setHoveredRow(i)}
-                      onMouseLeave={() => setHoveredRow(null)}
-                      onClick={() => setHoveredRow(i)}
-                    >
-                      <td className="p-6 sm:p-10 font-bold text-base sm:text-lg text-white">
-                        <div className="flex items-center gap-4">
-                          <span className="leading-tight">{row.label}</span>
-                          <Info className={`w-4 h-4 transition-opacity flex-shrink-0 ${hoveredRow === i ? 'opacity-100 text-[#E6DEEE]' : 'opacity-20 text-white'}`} />
-                        </div>
-                      </td>
-                      <td className="p-6 sm:p-10 text-[#E6DEEE]/70 italic text-base sm:text-lg">{row.avg}</td>
-                      <td className={`p-6 sm:p-10 font-black text-xl sm:text-2xl transition-all ${hoveredRow === i ? 'bg-[#E6DEEE]/20 text-[#E6DEEE]' : 'text-[#E6DEEE]'}`}>
-                        {row.crown}
-                      </td>
+
+          {/* Mobile accordion */}
+          <div className="md:hidden space-y-3 mb-8">
+            {comparisonData.map((row, i) => (
+              <div key={i} className={`rounded-2xl border transition-all duration-300 overflow-hidden ${hoveredRow === i ? 'border-[#E6DEEE]/60 bg-white/10' : 'border-white/10 bg-white/5'}`}>
+                <button className="w-full p-5 text-left flex items-center justify-between gap-4" onClick={() => setHoveredRow(i)}>
+                  <span className={`font-bold text-base leading-tight ${hoveredRow === i ? 'text-white' : 'text-white/70'}`}>{row.label}</span>
+                  <div className={`flex-shrink-0 w-6 h-6 rounded-full border flex items-center justify-center transition-all ${hoveredRow === i ? 'border-[#E6DEEE] bg-[#E6DEEE]' : 'border-white/30'}`}>
+                    <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${hoveredRow === i ? 'rotate-180 text-[#250B40]' : 'text-white/50'}`} />
+                  </div>
+                </button>
+                {hoveredRow === i && (
+                  <div className="px-5 pb-5 space-y-4 border-t border-white/10 pt-4">
+                    <div className="flex justify-between items-start gap-4">
+                      <div>
+                        <p className="text-[#E6DEEE]/50 text-xs font-bold uppercase tracking-wider mb-1">Average Australian</p>
+                        <p className="text-[#E6DEEE]/70 text-base italic">{row.avg}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[#E6DEEE]/50 text-xs font-bold uppercase tracking-wider mb-1">Crown Client</p>
+                        <p className="text-[#E6DEEE] font-black text-xl">{row.crown}</p>
+                      </div>
+                    </div>
+                    <p className="text-[#E6DEEE]/70 text-sm leading-relaxed border-t border-white/10 pt-3">{row.detail}</p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop table + panel */}
+          <div className="hidden md:grid lg:grid-cols-3 gap-8 lg:gap-12">
+            <div className="lg:col-span-2">
+              <div className="rounded-2xl lg:rounded-3xl border border-white/10 overflow-hidden bg-white/5 backdrop-blur-sm">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-white/5 border-b border-white/10">
+                      <th className="px-6 py-5 text-xs font-black text-white/50 uppercase tracking-widest">Metric</th>
+                      <th className="px-6 py-5 text-xs font-black text-[#E6DEEE]/40 uppercase tracking-widest">Avg. Australian (55–64)</th>
+                      <th className="px-6 py-5 text-xs font-black text-[#250B40] uppercase tracking-widest bg-[#E6DEEE]">Crown Client</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-white/5">
+                    {comparisonData.map((row, i) => (
+                      <tr key={i}
+                        className={`cursor-pointer transition-all duration-200 ${hoveredRow === i ? 'bg-white/8' : 'hover:bg-white/5'}`}
+                        onClick={() => setHoveredRow(i)}
+                        onMouseEnter={() => setHoveredRow(i)}
+                      >
+                        <td className="px-6 py-5 font-bold text-sm text-white">
+                          <div className="flex items-center gap-3">
+                            <div className={`w-1.5 h-8 rounded-full transition-all duration-300 flex-shrink-0 ${hoveredRow === i ? 'bg-[#E6DEEE]' : 'bg-white/10'}`} />
+                            <span className="leading-tight">{row.label}</span>
+                          </div>
+                        </td>
+                        <td className="px-6 py-5 text-[#E6DEEE]/50 italic text-sm">{row.avg}</td>
+                        <td className={`px-6 py-5 font-black text-lg transition-all ${hoveredRow === i ? 'text-[#E6DEEE] bg-white/5' : 'text-[#E6DEEE]/80'}`}>{row.crown}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-[#E6DEEE]/30 text-xs text-center mt-4 font-medium tracking-wide">↑ Click any row to explore the breakdown</p>
             </div>
 
             <div className="lg:col-span-1">
-              <div className={`p-8 sm:p-12 rounded-3xl sm:rounded-[3rem] border-2 transition-all duration-500 h-full flex flex-col justify-center min-h-[350px] sm:min-h-[450px] ${hoveredRow !== null ? 'bg-[#250B40] border-[#E6DEEE] shadow-2xl scale-[1.03]' : 'bg-white/5 border-transparent opacity-40'}`}>
-                {hoveredRow !== null ? (
-                  <div className="animate-in fade-in zoom-in duration-500">
-                    <div className="w-16 h-16 rounded-2xl bg-[#E6DEEE]/10 flex items-center justify-center mb-8">
-                      <TrendingUp className="w-8 h-8 text-[#E6DEEE]" />
-                    </div>
-                    <h4 className="text-2xl sm:text-3xl font-black mb-6 text-white leading-tight">{comparisonData[hoveredRow].label} Analysis</h4>
-                    <p className="text-lg sm:text-xl text-[#E6DEEE]/80 leading-relaxed font-medium">
-                      {comparisonData[hoveredRow].detail}
-                    </p>
+              <div className="p-8 lg:p-10 rounded-2xl lg:rounded-3xl border border-[#E6DEEE]/30 bg-white/5 h-full flex flex-col justify-center min-h-[360px] transition-all duration-500">
+                <div className="w-12 h-12 rounded-xl bg-[#E6DEEE]/10 flex items-center justify-center mb-6 flex-shrink-0">
+                  <TrendingUp className="w-6 h-6 text-[#E6DEEE]" />
+                </div>
+                <h4 className="text-xl lg:text-2xl font-black mb-4 text-white leading-tight">{comparisonData[hoveredRow ?? 0].label}</h4>
+                <p className="text-base text-[#E6DEEE]/75 leading-relaxed font-medium">{comparisonData[hoveredRow ?? 0].detail}</p>
+                <div className="mt-8 pt-6 border-t border-white/10 flex gap-6">
+                  <div>
+                    <p className="text-[#E6DEEE]/40 text-xs font-bold uppercase tracking-wider mb-1">Average</p>
+                    <p className="text-[#E6DEEE]/60 text-sm italic">{comparisonData[hoveredRow ?? 0].avg}</p>
                   </div>
-                ) : (
-                  <div className="text-center px-6">
-                    <div className="w-20 h-20 rounded-full border-4 border-dashed border-white/20 flex items-center justify-center mx-auto mb-10 animate-spin-slow">
-                      <ArrowRight className="w-10 h-10 text-white/20" />
-                    </div>
-                    <p className="text-white/40 font-black uppercase tracking-[0.25em] text-xs leading-relaxed">Hover or tap a row to see the breakdown</p>
+                  <div>
+                    <p className="text-[#E6DEEE]/40 text-xs font-bold uppercase tracking-wider mb-1">Crown Client</p>
+                    <p className="text-[#E6DEEE] font-black text-xl">{comparisonData[hoveredRow ?? 0].crown}</p>
                   </div>
-                )}
+                </div>
               </div>
             </div>
           </div>
         </div>
-        
         <div className="absolute bottom-0 left-0 -ml-40 -mb-40 w-[600px] h-[600px] bg-[#E6DEEE]/5 rounded-full blur-[120px] -z-10"></div>
       </section>
 
@@ -708,7 +717,7 @@ const App: React.FC = () => {
           {/* 5-col grid: photo col-span-2, content col-span-3 */}
           <div className="grid md:grid-cols-5 gap-10 md:gap-14 items-start">
             {/* Photo column */}
-            <div className="md:col-span-2 flex flex-col gap-6">
+            <div className="md:col-span-2 flex flex-col gap-6 self-start">
               <div className="rounded-[2rem] overflow-hidden shadow-[0_40px_80px_-20px_rgba(37,11,64,0.25)] bg-[#E6DEEE] border-4 border-white">
                 <img
                   src="https://storage.googleapis.com/crown_money/Website/About/People/Scott_Parry_BW.jpg"

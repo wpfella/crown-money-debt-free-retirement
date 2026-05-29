@@ -38,20 +38,38 @@ export const LeadForm: React.FC<LeadFormProps> = ({ isOpen, onClose }) => {
         }),
       });
 
+      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
       const params = new URLSearchParams({
-        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        // OnceHub standard
+        name: fullName,
         email: formData.email,
         phone: formData.phone,
+        // Alternate formats
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        first_name: formData.firstName,
+        last_name: formData.lastName,
+        phone_number: formData.phone,
+        emailAddress: formData.email,
       });
       setTimeout(() => {
         window.location.href = `https://oncehub.com/PAGE-50FBC97060?${params.toString()}`;
       }, 150);
     } catch (error) {
       console.error('Error submitting to Zapier:', error);
+      const fullName = `${formData.firstName} ${formData.lastName}`.trim();
       const params = new URLSearchParams({
-        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        // OnceHub standard
+        name: fullName,
         email: formData.email,
         phone: formData.phone,
+        // Alternate formats
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        first_name: formData.firstName,
+        last_name: formData.lastName,
+        phone_number: formData.phone,
+        emailAddress: formData.email,
       });
       window.location.href = `https://oncehub.com/PAGE-50FBC97060?${params.toString()}`;
     }
